@@ -61,8 +61,8 @@ def verify(module_root: Path) -> None:
 
     session = module_root / "src/TranslatedExecutionSession.cpp"
     session_text = text(session)
-    require(session, session_text, "Strict AOT-only invariant")
     require(session, session_text, "DispatchAction::AOTCoverageFailure")
+    require(session, session_text, "RuntimeExitKind::ExternalTarget")
 
     runtime_c = module_root / "include/mosaic/dbt/TranslatedRuntimeC.h"
     runtime_c_text = text(runtime_c)
