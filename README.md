@@ -1,66 +1,161 @@
+<div align="center">
+
+<img src="https://github.com/CTRLZer0/Mosaic/raw/main/assets/logo-nobg.png" width="440" alt="Mosaic" />
+
 # MosaicX86-64
 
-MosaicX86-64 is the experimental x86-64 → AArch64 ahead-of-time translation frontend used by [Mosaic](https://github.com/CTRLZer0/Mosaic).
+### x86-64 → AArch64 ahead-of-time translation for the Mosaic ecosystem.
 
-It started as Mosaic PR #37 and was split into its own repository once the translator, AOT artifact pipeline, Darwin x86-64 runtime contracts, bridge ABI catalog and test surface became large enough to evolve independently.
+![Guest ISA: x86-64](https://img.shields.io/badge/Guest%20ISA-x86--64-8a63d2?style=flat-square)
+![Host ISA: AArch64](https://img.shields.io/badge/Host%20ISA-AArch64-0ea5e9?style=flat-square)
+![Execution: AOT only](https://img.shields.io/badge/Execution-AOT%20only-2f6feb?style=flat-square)
+![Status: experimental](https://img.shields.io/badge/Status-experimental-f59e0b?style=flat-square)
+![License: AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-3da639?style=flat-square)
 
-## Ownership and dependency direction
+[Overview](#overview) · [Architecture](#architecture) · [Project status](#project-status) · [Build](#build) · [Documentation](#documentation)
 
-MosaicX86-64 is developed independently, but remains a first-class third-party component of Mosaic. Mosaic consumes this repository under `third_party/MosaicX86-64` and builds it in-tree when `MOSAIC_BUILD_DBT=ON`.
+</div>
 
-The boundary is intentional:
+---
 
-- **MosaicX86-64 owns** x86-64 decoding and addressing, `TranslationEngine`, x86-64 → AArch64 AOT compilation, translated AOT artifacts/carriers, Darwin x86-64 ABI/runtime contracts, x86 bridge ABI classification, the x86 AOT tool and x86-specific tests.
-- **MosaicXEC owns** generic heterogeneous execution infrastructure such as XIR semantics/analysis, generic translation caches, trace planning/profiling, schedulers/cost models, CPU/Metal execution tiers, ownership/hazard tracking, Virtual JIT metadata/gateway, telemetry and benchmarks.
-- **Mosaic owns** product/runtime orchestration: loader, process/runtime, generic AOT preparation/cache, shared codegen where appropriate, host graphics/Metal device ownership, signing, runner isolation, VFS/address-space and mobile integration.
+## Overview
 
-Dependency direction is one way: MosaicX86-64 may consume public MosaicXEC APIs when generic execution infrastructure is needed; MosaicXEC must not depend on MosaicX86-64. MosaicX86-64 may also consume host/runtime contracts from Mosaic such as `mosaic::exec` guest stack/address-space helpers when those contracts do not belong to MosaicXEC.
+**MosaicX86-64** is the experimental x86-64 → AArch64 ahead-of-time translation frontend and translated runtime used by [Mosaic](https://github.com/CTRLZer0/Mosaic).
 
-In short: **MosaicX86-64 generates/translates work, MosaicXEC executes/optimizes it, and Mosaic orchestrates the product and host resources.**
+Its first guest personality targets **Intel macOS Mach-O applications** on AArch64 hosts. The architecture deliberately keeps guest ISA translation, object format and guest operating-system personality separate so the x86 translation/artifact contracts can evolve without being embedded into Mosaic itself.
 
-The public CMake integration targets owned by this repository are `mosaicx86::translator` and `mosaicx86::runtime`. The C++ namespace remains `mosaic::dbt` for source compatibility while ownership lives here.
+> **Translate before launch, publish immutable signed artifacts, and fail closed when coverage or semantics are unknown.**
 
-## AOT-only contract
+> [!IMPORTANT]
+> The iOS/iPadOS execution path is strictly **AOT-only**. MosaicX86-64 has no JIT fallback, no runtime x86 block translation, no `MAP_JIT` requirement and no RW→RX executable-memory path.
 
-The iOS/iPadOS path is strictly ahead-of-time. There is no JIT fallback, no runtime x86 translation, no `MAP_JIT`, and no RW→RX executable-memory path. AArch64 code must be produced before launch, packaged into a signed native Mach-O carrier and mapped executable by dyld.
+## Architecture
 
-## Building as part of Mosaic
-
-Clone Mosaic with its third-party sources and enable the translated backend:
-
-```sh
-git clone --recurse-submodules https://github.com/CTRLZer0/Mosaic.git
-cmake -S Mosaic -B build-x86 -DMOSAIC_BUILD_DBT=ON
-cmake --build build-x86 --target mosaic-x86-aot mosaic_x86_translation_test
+```text
+Intel macOS Mach-O
+        │
+        ▼
+Mosaic loader / code discovery
+        │
+        ▼
+MosaicX86-64 decoder + addressing
+        │
+        ▼
+TranslationEngine
+        │
+        ▼
+AArch64 AOT compiler
+        │
+        ▼
+immutable translated artifact graph
+        │
+        ▼
+ARM64 Mach-O carrier + Mosaic signing
+        │
+        ▼
+      dyld
+        │
+        ▼
+executor-only translated runtime
 ```
 
-Mosaic does not contain a second copy of the translator. `MOSAIC_BUILD_DBT=ON` adds `third_party/MosaicX86-64` to the build and consumes the targets above.
+All executable AArch64 bytes are produced **before launch**. At runtime, execution is restricted to the immutable precompiled block map and explicitly registered bridge targets. Missing coverage fails deterministically rather than requesting dynamic translation.
 
-## Standalone development
+### Repository boundary
 
-MosaicX86-64 deliberately does not duplicate reusable Mosaic host infrastructure. Point a standalone build at a compatible Mosaic checkout:
+| Project | Responsibility |
+|---|---|
+| [Mosaic](https://github.com/CTRLZer0/Mosaic) | Loader, process/runtime, generic AOT preparation/cache, shared codegen, signing, runner isolation and host integration |
+| **MosaicX86-64** | x86 decoding/addressing, translation, AOT artifacts/carriers, Darwin x86 runtime and bridge ABI |
+| [MosaicXEC](https://github.com/CTRLZer0/MosaicXEC) | Generic XIR execution, scheduling, traces, CPU/Metal tiers and execution telemetry |
 
-```sh
-cmake -S . -B build \
+**MosaicX86-64 generates/translates, MosaicXEC executes/optimizes generic workloads, and Mosaic orchestrates host/product resources.** MosaicXEC never owns the x86 frontend and must not depend on this repository.
+
+## Public targets
+
+- `mosaicx86::translator` — x86-64 frontend, translator and AOT artifact pipeline.
+- `mosaicx86::runtime` — executor-only translated runtime; no decoder/compiler is linked into this target.
+
+The C++ namespace `mosaic::dbt` is retained for source compatibility. Repository ownership lives here.
+
+## Project status
+
+| Area | Status |
+|---|---|
+| x86-64 decode / ModRM / SIB / RIP-relative addressing | **Implemented subset** |
+| Common integer MOV / LEA / ALU forms | **Implemented subset** |
+| Direct and bounded indirect control flow | **Implemented experimental path** |
+| Immutable translated artifact / graph carrier pipeline | **Implemented experimental path** |
+| Executor-only translated runtime | **Implemented experimental path** |
+| External bridge ABI classification | **In development / fail-closed** |
+| Persistent guest RFLAGS coverage | **In development** |
+| Darwin syscall / TLS / signal / commpage surfaces | **Incomplete** |
+| SSE2 / SSE4 → NEON | **Planned** |
+| AVX lowering | **Future work** |
+| ELF / Linux guest personality | **Architectural future target** |
+| End-to-end broad Intel macOS compatibility | **Not yet a project claim** |
+
+See [`docs/STATUS.md`](docs/STATUS.md) for the detailed coverage model and current milestones.
+
+## Build
+
+MosaicX86-64 reuses Mosaic host infrastructure instead of duplicating it. A standalone development build therefore points at a compatible Mosaic checkout.
+
+### Requirements
+
+- CMake **3.28+**
+- C++20 toolchain
+- compatible Mosaic source checkout
+- macOS/Darwin when building the `mosaic-x86-aot` host tool
+
+### Standalone development
+
+```bash
+cmake -S . -B build -G Ninja \
   -DMOSAIC_X86_MOSAIC_SOURCE_DIR=/path/to/Mosaic
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The standalone configuration imports Mosaic with `MOSAIC_BUILD_DBT=OFF`, then builds this repository against the same `mosaic::core`, `mosaic::loader`, `mosaic::exec`, `mosaic::aot` and `mosaic::codegen` contracts used by the integrated build. Public MosaicXEC targets may be consumed separately when a translator component needs generic execution infrastructure; they are not treated as replacements for Mosaic-owned host helpers.
+Optional XEC integration work can point at a MosaicXEC checkout without making it a mandatory dependency:
 
-## Current status
+```bash
+cmake -S . -B build -G Ninja \
+  -DMOSAIC_X86_MOSAIC_SOURCE_DIR=/path/to/Mosaic \
+  -DMOSAIC_X86_XEC_SOURCE_DIR=/path/to/MosaicXEC
+```
 
-The backend is experimental and fail-closed. Intel macOS Mach-O is the first guest personality; the architecture keeps guest ISA, object format and guest OS ABI separate so future personalities such as ELF/Linux can reuse the same translation/artifact/runtime contracts.
+### Embedded in Mosaic
 
-See `docs/STATUS.md` and `docs/AOT_ONLY.md`.
+Mosaic consumes this repository as an external source and links the public targets above. It should not contain a second copy of the x86 translator.
 
-## Provenance
+## Repository
 
-Architecture and behavior are studied from public research and architectural documentation only. No Apple Rosetta binaries/runtime bytes, decompiler output, opcode tables or external translator source are copied into this project.
+| Path | Purpose |
+|---|---|
+| `include/` | Public translator/runtime contracts |
+| `src/` | Decoder, translator, artifact, carrier and runtime implementation |
+| `tools/` | Host-side x86 AOT tooling |
+| `tests/` | Translation, ABI, runtime and AOT-only contract coverage |
+| `scripts/` | Structural verification tooling |
+| `docs/` | AOT policy, status and provenance |
 
-See `docs/PROVENANCE.md`.
+## Documentation
 
-## License
+- **[Translation status](docs/STATUS.md)** — current pipeline, compiler coverage and milestones.
+- **[AOT-only contract](docs/AOT_ONLY.md)** — non-negotiable execution-memory policy.
+- **[Provenance](docs/PROVENANCE.md)** — clean-room research and source-origin policy.
+- **[Contributing](CONTRIBUTING.md)** — architecture, testing and provenance expectations.
+- **[Security policy](SECURITY.md)** — private vulnerability reporting guidance.
 
-AGPL-3.0-only. See `LICENSE`.
+## Engineering principles
+
+MosaicX86-64 is designed around deterministic pre-launch translation rather than runtime patching. New compiler work should preserve fail-closed semantics, reuse existing decoder/addressing/codegen contracts before adding parallel machinery, and keep translated-runtime dependencies smaller than compiler dependencies.
+
+The project uses public architectural documentation and clean-room behavioral research. Proprietary Rosetta binaries, decompiler output, private Apple implementation source and copied external translator tables do not belong in this repository.
+
+## Licensing
+
+Mosaic-owned source in this repository is licensed under **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)**.
+
+See [`LICENSE`](LICENSE) and [`docs/PROVENANCE.md`](docs/PROVENANCE.md).
