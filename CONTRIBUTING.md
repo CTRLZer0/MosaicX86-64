@@ -8,8 +8,9 @@ Before changing translation behavior, read:
 
 - [`README.md`](README.md) for repository ownership;
 - [`docs/STATUS.md`](docs/STATUS.md) for current compiler/runtime coverage;
-- [`docs/AOT_ONLY.md`](docs/AOT_ONLY.md) for the execution-memory contract; and
-- [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for clean-room rules.
+- [`docs/AOT_ONLY.md`](docs/AOT_ONLY.md) for the execution-memory contract;
+- [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for clean-room rules; and
+- [`docs/DUAL_LICENSING.md`](docs/DUAL_LICENSING.md) for the repository licensing model.
 
 ## Non-negotiable architecture rules
 
@@ -47,6 +48,14 @@ Translation changes should:
 - include contract tests for new instruction families or edge cases; and
 - consider translated-runtime footprint when adding dependencies.
 
+## Contributor License Agreement
+
+MosaicX86-64 uses the Mosaic dual-licensing model. External contributions therefore require acceptance of [`docs/legal/CONTRIBUTOR_LICENSE_AGREEMENT.md`](docs/legal/CONTRIBUTOR_LICENSE_AGREEMENT.md) before merge so the contributor keeps copyright while granting the project sufficient rights to distribute accepted contributions under Community, Commercial and Private Preview terms.
+
+A pull request alone is not CLA acceptance unless the repository later enables an explicitly reviewed electronic acceptance workflow. Until then, maintainers must obtain a durable written acceptance before merging an external contribution.
+
+The CLA cannot grant rights over Apple, Rosetta, or other third-party material the contributor does not own.
+
 ## Pull requests
 
 A good pull request explains:
@@ -61,4 +70,6 @@ Prefer focused, reviewable changes over large rewrites of working decoder/compil
 
 ## Licensing
 
-Mosaic-owned source in MosaicX86-64 is licensed under `AGPL-3.0-only`. By contributing, you must have the right to submit the material under the repository's licensing terms.
+Community releases of MosaicX86-64-owned source use `AGPL-3.0-only`. Authorized licensors may separately offer MosaicX86-64-owned material under the repository's Commercial or Private Preview terms. Third-party material retains its original rights and license requirements.
+
+By contributing, you must have the right to submit the material and, for external contributions, satisfy the CLA process described above.
