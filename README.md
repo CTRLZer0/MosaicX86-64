@@ -10,7 +10,7 @@
 ![Host ISA: AArch64](https://img.shields.io/badge/Host%20ISA-AArch64-0ea5e9?style=flat-square)
 ![Execution: AOT only](https://img.shields.io/badge/Execution-AOT%20only-2f6feb?style=flat-square)
 ![Status: experimental](https://img.shields.io/badge/Status-experimental-f59e0b?style=flat-square)
-![License: AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-3da639?style=flat-square)
+![Licensing: AGPL / Commercial](https://img.shields.io/badge/Licensing-AGPL%20%2F%20Commercial-3da639?style=flat-square)
 
 [Overview](#overview) · [Architecture](#architecture) · [Project status](#project-status) · [Build](#build) · [Documentation](#documentation)
 
@@ -138,13 +138,15 @@ Mosaic consumes this repository as an external source and links the public targe
 | `tools/` | Host-side x86 AOT tooling |
 | `tests/` | Translation, ABI, runtime and AOT-only contract coverage |
 | `scripts/` | Structural verification tooling |
-| `docs/` | AOT policy, status and provenance |
+| `docs/` | AOT policy, status, provenance and licensing |
 
 ## Documentation
 
 - **[Translation status](docs/STATUS.md)** — current pipeline, compiler coverage and milestones.
 - **[AOT-only contract](docs/AOT_ONLY.md)** — non-negotiable execution-memory policy.
 - **[Provenance](docs/PROVENANCE.md)** — clean-room research and source-origin policy.
+- **[Dual licensing](docs/DUAL_LICENSING.md)** — Community, Commercial and Private Preview channels.
+- **[Contributor License Agreement](docs/legal/CONTRIBUTOR_LICENSE_AGREEMENT.md)** — contributor rights required to preserve dual licensing.
 - **[Contributing](CONTRIBUTING.md)** — architecture, testing and provenance expectations.
 - **[Security policy](SECURITY.md)** — private vulnerability reporting guidance.
 
@@ -156,6 +158,12 @@ The project uses public architectural documentation and clean-room behavioral re
 
 ## Licensing
 
-Mosaic-owned source in this repository is licensed under **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)**.
+MosaicX86-64 follows the same three-channel licensing model as Mosaic for material whose copyright holders have granted the necessary rights:
 
-See [`LICENSE`](LICENSE) and [`docs/PROVENANCE.md`](docs/PROVENANCE.md).
+- **Community:** MosaicX86-64-owned source is available under **GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)**.
+- **Commercial / Professional:** authorized licensors may grant separate commercial or enterprise rights under [`LICENSE-COMMERCIAL.md`](LICENSE-COMMERCIAL.md) and an applicable Order Form.
+- **Private Preview:** non-public prerelease/testing builds may be supplied under [`LICENSE-PRIVATE-PREVIEW.md`](LICENSE-PRIVATE-PREVIEW.md).
+
+The commercial license covers only MosaicX86-64-owned material. It grants **no rights** to Apple Rosetta, proprietary Apple software, externally owned research material or other third-party content.
+
+See [`docs/DUAL_LICENSING.md`](docs/DUAL_LICENSING.md) and [`docs/PROVENANCE.md`](docs/PROVENANCE.md) for the complete policy and clean-room boundary.
