@@ -1,0 +1,15 @@
+MosaicX86-64 Licensing Notice
+
+MosaicX86-64 source code is licensed under the GNU Affero General Public
+License as published by the Free Software Foundation, version 3, without any
+later version.
+
+SPDX-License-Identifier: AGPL-3.0-only
+
+The complete AGPLv3 license text is available at:
+https://www.gnu.org/licenses/agpl-3.0.txt
+
+Third-party research references and dependencies retain their own licenses and
+are not relicensed merely by being referenced or consumed by this project.
+
+Copyright (C) 2026 seregonwar and Mosaic contributors.
