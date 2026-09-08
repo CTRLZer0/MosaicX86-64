@@ -123,6 +123,11 @@ set(MOSAIC_X86_TRANSLATOR_SOURCES
 
 add_library(mosaicx86_translator STATIC ${MOSAIC_X86_TRANSLATOR_SOURCES})
 add_library(mosaicx86::translator ALIAS mosaicx86_translator)
+# Backward-compatible Mosaic target name; the implementation remains owned by
+# the external MosaicX86-64 frontend.
+if(NOT TARGET mosaic::dbt)
+    add_library(mosaic::dbt ALIAS mosaicx86_translator)
+endif()
 target_include_directories(mosaicx86_translator PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
 target_link_libraries(mosaicx86_translator PUBLIC
