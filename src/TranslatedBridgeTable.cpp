@@ -13,7 +13,9 @@
 #include <type_traits>
 namespace mosaic::dbt { namespace {
 constexpr uint32_t kBridgeMagic = 0x52424f4dU;
-constexpr uint32_t kBridgeVersion = 2U;
+/* Version 3 records follow Mosaic's shared kTranslatedBridgeMaximumArguments
+ * (16) instead of the former fixed eight-argument layout. */
+constexpr uint32_t kBridgeVersion = 3U;
 constexpr size_t kMaximumBridgeCount = 1'000'000U;
 constexpr size_t kMaximumBridgeTableBytes = 64U * 1024U * 1024U;
 constexpr uint8_t kBridgeFlagVariadic = 1U << 0U;
@@ -23,7 +25,9 @@ struct DiskHeader { uint32_t magic = kBridgeMagic; uint32_t version = kBridgeVer
 struct DiskRecord { uint64_t guestPC = 0; uint64_t installNameOffset = 0; uint64_t symbolNameOffset = 0; uint32_t installNameSize = 0; uint32_t symbolNameSize = 0; uint32_t importerIndex = 0; uint8_t kind = 0; uint8_t callingConvention = 0; uint8_t resultClass = 0; uint8_t argumentCount = 0; uint8_t flags = 0; std::array<uint8_t, kTranslatedBridgeMaximumArguments> argumentClasses{}; std::array<uint8_t, 7> reserved{}; };
 static_assert(std::endian::native == std::endian::little);
 static_assert(std::is_standard_layout_v<DiskHeader> && sizeof(DiskHeader) == 40);
-static_assert(std::is_standard_layout_v<DiskRecord> && sizeof(DiskRecord) == 56);
+static_assert(std::is_standard_layout_v<DiskRecord> &&
+                  sizeof(DiskRecord) == 48 + kTranslatedBridgeMaximumArguments,
+              "translated bridge disk record must follow the shared ABI argument count");
 core::Status invalid(const char* message){return core::Status::error(core::StatusCode::InvalidFormat,message);} bool addOverflows(uint64_t l,uint64_t r){return r>std::numeric_limits<uint64_t>::max()-l;} bool multiplyOverflows(uint64_t l,uint64_t r){return l!=0&&r>std::numeric_limits<uint64_t>::max()/l;} bool rangeFits(uint64_t o,uint64_t s,uint64_t l){return o<=l&&s<=l-o;}
 bool validValueClass(TranslatedBridgeValueClass v){switch(v){case TranslatedBridgeValueClass::Unknown:case TranslatedBridgeValueClass::Void:case TranslatedBridgeValueClass::GPR:case TranslatedBridgeValueClass::FPR32:case TranslatedBridgeValueClass::FPR64:case TranslatedBridgeValueClass::Vector128:case TranslatedBridgeValueClass::Aggregate:case TranslatedBridgeValueClass::Dynamic:return true;}return false;}
 bool unusedArgumentClassesAreUnknown(const TranslatedBridgeABI& abi){for(size_t i=abi.argumentCount;i<abi.arguments.size();++i)if(abi.arguments[i]!=TranslatedBridgeValueClass::Unknown)return false;return true;}
